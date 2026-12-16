@@ -30,6 +30,7 @@ export default function Home() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [startPage, setStartPage] = useState<number>(1);
   const [endPage, setEndPage] = useState<number>(1);
+  const [customOutputName, setCustomOutputName] = useState('');
 
   useEffect(() => {
     if (!isTauri() || !settingsLoaded) return;
@@ -88,6 +89,8 @@ export default function Home() {
       options.end_page = Number(endPage);
     }
 
+    const trimmedCustomName = selectedFiles.length === 1 ? customOutputName.trim() : '';
+
     try {
       await jobsService.submit({
         tool_id: selectedToolId,
@@ -95,10 +98,13 @@ export default function Home() {
         output_config: {
           directory: defaultOutputDir,
           overwrite: false,
-          naming: 'same_name_new_extension',
+          naming: trimmedCustomName
+            ? { custom_name: trimmedCustomName }
+            : 'same_name_new_extension',
         },
         options,
       });
+      setCustomOutputName('');
       clearSelection();
       navigate('/jobs');
     } catch (err: unknown) {
@@ -424,6 +430,27 @@ export default function Home() {
                   />
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Custom output filename — single-file jobs only */}
+          {selectedFiles.length === 1 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <label
+                htmlFor="custom-output-name"
+                style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--text-main)' }}
+              >
+                Custom output name <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(optional)</span>
+              </label>
+              <input
+                id="custom-output-name"
+                type="text"
+                className="input-field"
+                placeholder="Leave blank to keep original filename"
+                value={customOutputName}
+                onChange={(e) => setCustomOutputName(e.target.value)}
+                style={{ padding: '0.55rem 0.75rem' }}
+              />
             </div>
           )}
 

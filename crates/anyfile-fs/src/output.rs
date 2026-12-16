@@ -14,6 +14,8 @@ pub enum NamingPattern {
     AppendSuffix(String),
     /// Uses a fixed base name with a counter for batches: `output_001.png`
     Numbered { base: String },
+    /// Uses an explicit custom base name for single-file output: `my_photo.png`
+    CustomName(String),
 }
 
 /// Configuration for where and how output files are written.
@@ -65,6 +67,21 @@ impl OutputPath {
             }
             NamingPattern::Numbered { base } => {
                 format!("{}_{:03}.{}", base, index + 1, output_extension)
+            }
+            NamingPattern::CustomName(name) => {
+                let sanitized = Path::new(name.trim())
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("output");
+                let custom_stem = sanitized
+                    .strip_suffix(&format!(".{output_extension}"))
+                    .unwrap_or(sanitized);
+                let final_stem = if custom_stem.is_empty() {
+                    stem
+                } else {
+                    custom_stem
+                };
+                format!("{}.{}", final_stem, output_extension)
             }
         };
 
